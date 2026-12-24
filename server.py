@@ -1,4 +1,10 @@
-import os,sqlite3,contextlib
+import os,sqlite3,contextlib,zipfile
+# Extrai a pasta static do zip, sem precisar de terminal
+BASE=os.path.dirname(os.path.abspath(__file__))
+ZIP=os.path.join(BASE,'jogo_shadow_sentinel.zip')
+if os.path.exists(ZIP):
+    with zipfile.ZipFile(ZIP) as z:
+        z.extractall(BASE,[n for n in z.namelist() if n.startswith('static/')])
 from flask import Flask,request,jsonify
 from werkzeug.security import generate_password_hash as H,check_password_hash as C
 from itsdangerous import URLSafeSerializer
