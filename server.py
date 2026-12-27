@@ -1,8 +1,8 @@
 import os,sqlite3,contextlib
-from flask import Flask,request,jsonify
+from flask import Flask,request,jsonify,send_from_directory,abort
 from werkzeug.security import generate_password_hash as H,check_password_hash as C
 from itsdangerous import URLSafeSerializer
-app=Flask(__name__,static_folder='static',static_url_path='')
+app=Flask(__name__,static_folder=None)
 URL=os.getenv('DATABASE_URL')
 sign=URLSafeSerializer(os.getenv('SECRET_KEY') or os.urandom(32).hex())
 def q(sql,args=()):
@@ -15,8 +15,19 @@ def q(sql,args=()):
         rows=cur.fetchall() if cur.description else []
         con.commit();return rows
 q('CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,pw TEXT,age INT,gold INT DEFAULT 0,diamonds INT DEFAULT 0)')
+HERE=os.path.dirname(os.path.abspath(__file__))
+def send(name,*dirs):
+    # aceita os arquivos soltos na raiz ou dentro das pastas static e static/a
+    for d in dirs:
+        folder=os.path.join(HERE,d)
+        if os.path.isfile(os.path.join(folder,name)): return send_from_directory(folder,name)
+    abort(404)
 @app.get('/')
-def home(): return app.send_static_file('index.html')
+def home(): return send('index.html','.','static')
+@app.get('/a/<name>')
+def asset(name):
+    if not name.endswith(('.glb','.jpg','.png')): abort(404)
+    return send(name,'.','static/a')
 @app.post('/api/<act>')
 def auth(act):
     d=request.get_json(silent=True) or {}
