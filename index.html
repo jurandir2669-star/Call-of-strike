@@ -1,4 +1,5 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel=preload as=image href=a/load.jpg>
 <style>
 body{margin:0;background:#000;color:#fff;font:700 2vw sans-serif;overflow:hidden;touch-action:none;user-select:none}
 #s{position:fixed;left:50%;top:50%;translate:-50% -50%;width:min(100vw,177.7vh);aspect-ratio:1672/941;background:center/100% 100%}
@@ -25,20 +26,20 @@ const R=new T.WebGLRenderer({canvas:$('c'),alpha:true,antialias:true});R.setClea
 sc.add(world,new T.HemisphereLight(0xffffff,0x665544,2));const sun=new T.DirectionalLight(0xffffff,1.5);sun.position.set(5,10,3);sc.add(sun);oncontextmenu=e=>e.preventDefault();
 const size=()=>{R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};onresize=size;size();
 const snd=(n,v,l)=>{const a=new Audio(`a/${n}.mp3`);a.preload='auto';a.volume=v;a.loop=!!l;return a},BGM={inicio:snd('inicio',.7,1),menu:snd('musica_menu',.55,1)},logoS=snd('logo',1),clickS=snd('clique',.8);
-let track;const playS=a=>a.play().catch(()=>{}),music=n=>{if(track==n)return;BGM[track]?.pause();track=n;if(n){BGM[n].currentTime=0;playS(BGM[n])}};
+let track;const playS=a=>{a.muted=false;a.play().catch(e=>{if(e.name=='NotSupportedError')toast('Som não encontrado: '+a.src.split('/').pop())})},music=n=>{if(track==n)return;BGM[track]?.pause();track=n;if(n){BGM[n].currentTime=0;playS(BGM[n])}};
 const full=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})};
 addEventListener('pointerdown',e=>{const t=e.target;if(t.id!='boot'&&(t.tagName=='BUTTON'||['menu','pause','gear'].includes(t.id))){clickS.currentTime=0;playS(clickS)}},true);
-let started=false;addEventListener('pointerup',()=>{if(started)full()},true);
+let started=false;addEventListener('pointerup',()=>{if(started)full();const a=BGM[track];if(a?.paused)playS(a)},true);
 document.addEventListener('visibilitychange',()=>{const a=BGM[track];if(a)document.hidden?a.pause():playS(a)});
 function intro(){const b=document.createElement('button');b.id='boot';b.textContent='Toque para iniciar';document.body.append(b);
- const img=new Image;img.src='a/logo.png';
- b.onclick=async()=>{b.onclick=null;started=true;full();b.textContent='';
+ const img=new Image;img.src='a/logo.png';const capa=new Image;capa.src='a/load.jpg';const capaOk=capa.decode().catch(()=>{});
+ b.onclick=async()=>{b.onclick=null;started=true;full();[logoS,clickS,...Object.values(BGM)].forEach(a=>{a.muted=true;a.play().then(()=>{if(a.muted){a.pause();a.currentTime=0;a.muted=false}}).catch(()=>{})});b.textContent='';
   await Promise.all([new Promise(ok=>setTimeout(ok,1500)),img.decode().catch(()=>{})]);
   b.innerHTML='<div class=glow></div><div class=lg><img class=w src=a/logo.png><img class=st src=a/logo.png><i></i></div>';playS(logoS);
-  setTimeout(()=>{b.style.opacity=0;load();setTimeout(()=>b.remove(),800)},5000)}}
+  setTimeout(async()=>{await capaOk;b.style.opacity=0;load();setTimeout(()=>b.remove(),800)},5000)}}
 function bg(n){s.style.display='';s.style.backgroundImage=`url(a/${n}.jpg)`;s.innerHTML=u.innerHTML='';el('div',1,95,20,4).textContent='Beta 0.0.7'}
 function el(tag,x,y,w,h,fn,p=s){const e=document.createElement(tag);e.className='h';e.style.cssText=`left:${x}%;top:${y}%;width:${w}%;height:${h}%`;if(fn)e.onclick=fn;p.append(e);return e}
-const toast=t=>{const d=document.createElement('div');d.className='f';d.textContent=t;d.style.cssText='left:50%;top:12%;translate:-50%;background:#000d;padding:1.5vw 3vw';document.body.append(d);setTimeout(()=>d.remove(),1800)},soon=()=>toast('Indisponível por enquanto');
+const toast=t=>{const d=document.createElement('div');d.className='f';d.textContent=t;d.style.cssText='z-index:10;left:50%;top:12%;translate:-50%;background:#000d;padding:1.5vw 3vw';document.body.append(d);setTimeout(()=>d.remove(),1800)},soon=()=>toast('Indisponível por enquanto');
 const save=v=>{try{document.cookie=`conta=${v?encodeURIComponent(JSON.stringify(v)):''};path=/;max-age=${v?31536000:0}`}catch(e){}try{v?localStorage.setItem('conta',JSON.stringify(v)):localStorage.removeItem('conta')}catch(e){}if(v&&!saved())toast('O aplicativo está bloqueando o salvamento do login')},
 saved=()=>{try{const v=JSON.parse(localStorage.getItem('conta'));if(v)return v}catch(e){}try{return JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )conta=([^;]+)/)[1]))}catch(e){return null}};
 const rc=new T.Raycaster,V=(x,y,z)=>new T.Vector3(x,y,z),cast=(o,d,far=99)=>{if(!map)return;rc.set(o,d);rc.far=far;return rc.intersectObject(map)[0]},ground=(x,z,y)=>Math.max(0,cast(V(x,y,z),V(0,-1,0))?.point.y||0);
